@@ -22,6 +22,7 @@ type FormData = {
   course_interest: string; career_goal: string
   destinations: string[]; budget: string; funding: string
   parent_attending: string; parent_name: string; parent_mobile: string
+  parent_profession: string; family_income: string
 }
 
 const empty: FormData = {
@@ -30,6 +31,7 @@ const empty: FormData = {
   course_interest:'',career_goal:'',
   destinations:[],budget:'',funding:'',
   parent_attending:'',parent_name:'',parent_mobile:'',
+  parent_profession:'',family_income:'',
 }
 
 function Field({ label, value, onChange, placeholder='', type='text', required=false }: {
@@ -196,12 +198,16 @@ export default function RegisterPage() {
         {/* Section 5 — Parent & Consent */}
         <div className="bg-white rounded-2xl shadow-sm p-5">
           <SecHead num={5} title="Parent & Consent" color='#1C3356' accent='#4A90D9' />
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-3">
             <PillSelect label="Is a parent / guardian attending with you today?"
               options={['Yes','No']} value={form.parent_attending} onChange={set('parent_attending')} color={NAVY} />
             <div className="grid grid-cols-2 gap-3">
               <Field label="Parent / Guardian Full Name" value={form.parent_name} onChange={set('parent_name')} placeholder="Full name" />
               <Field label="Parent / Guardian Mobile" value={form.parent_mobile} onChange={set('parent_mobile')} placeholder="Mobile number" />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Parent Profession" value={form.parent_profession} onChange={set('parent_profession')} placeholder="e.g. Business, Govt. Service" />
+              <Field label="Family Annual Income" value={form.family_income} onChange={set('family_income')} placeholder="e.g. Rs. 8-12 LPA" />
             </div>
             <div className="rounded-xl p-4 text-xs text-gray-600 border" style={{background:'#FFF8EE',borderColor:GOLD}}>
               I / We confirm the information above is accurate and consent to Sapient School and its authorised counseling partners contacting me / us for guidance and follow-up purposes.

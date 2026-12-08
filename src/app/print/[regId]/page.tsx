@@ -131,6 +131,7 @@ type RegRow = {
   english_test?:string; intake?:string; course_interest?:string; career_goal?:string;
   destinations?:string[]; budget?:string; funding?:string;
   parent_attending?:string; parent_name?:string; parent_mobile?:string;
+  parent_profession?:string; family_income?:string;
   reg_id:string; created_at?:string;
 }
 
@@ -221,7 +222,7 @@ export default async function PrintPage({ params }: { params: Promise<{ regId: s
           </div>
 
           <SecHeader num={5} title="PARENT / GUARDIAN & CONSENT" bg="#1C3356" ac="#4A90D9" />
-          <div style={{display:'flex',gap:14,alignItems:'flex-end',marginBottom:9}}>
+          <div style={{display:'flex',gap:14,alignItems:'flex-end',marginBottom:7}}>
             <div style={{flex:'0 0 auto'}}>
               <div style={{fontSize:10,fontWeight:700,color:'#333',marginBottom:5}}>Is a parent / guardian attending today?</div>
               <div style={{display:'flex',gap:5}}>
@@ -239,6 +240,10 @@ export default async function PrintPage({ params }: { params: Promise<{ regId: s
             <div style={{flex:1}}>
               <FieldRow label="Parent / Guardian Full Name" value={r.parent_name} />
             </div>
+          </div>
+          <div style={{display:'flex',gap:14,marginBottom:7}}>
+            <div style={{flex:1}}><FieldRow label="Parent Profession" value={r.parent_profession} /></div>
+            <div style={{flex:1}}><FieldRow label="Family Annual Income" value={r.family_income} /></div>
           </div>
           <div style={{border:`0.6px solid ${GOLD}`,borderRadius:4,padding:'6px 10px',background:'#FFF8EE',fontSize:8,color:'#555',marginBottom:7}}>
             I / We confirm the information above is accurate and consent to Sapient School and its authorised counseling partners contacting me / us for guidance and follow-up purposes.

@@ -41,6 +41,8 @@ export async function POST(req: NextRequest) {
       parent_attending: body.parent_attending,
       parent_name:      body.parent_name,
       parent_mobile:    body.parent_mobile,
+      parent_profession: body.parent_profession,
+      family_income:    body.family_income,
     })
 
     if (error) throw error
