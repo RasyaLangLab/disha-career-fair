@@ -2,6 +2,8 @@ import { supabaseAdmin } from '@/lib/supabase'
 import PrintButton from '../PrintButton'
 import { notFound } from 'next/navigation'
 
+export const dynamic = 'force-dynamic'
+
 const NAVY    = '#1A1A2E'
 const GOLD    = '#B8975A'
 const CRIMSON = '#8B1A2B'
