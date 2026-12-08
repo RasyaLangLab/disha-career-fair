@@ -235,6 +235,7 @@ export default async function PrintPage({ params }: { params: Promise<{ regId: s
             <div style={{flex:1}}><FieldRow label="Parent Profession" value={r.parent_profession} /></div>
             <div style={{flex:1}}><FieldRow label="Family Annual Income" value={r.family_income} /></div>
           </div>
+          <div style={{height:18}} />
           <div style={{border:`0.6px solid ${GOLD}`,borderRadius:4,padding:'5px 10px',background:'#FFF8EE',fontSize:7.5,color:'#555',marginBottom:5}}>
             I / We confirm the information above is accurate and consent to Sapient School and its authorised counseling partners contacting me / us for guidance and follow-up purposes.
           </div>
