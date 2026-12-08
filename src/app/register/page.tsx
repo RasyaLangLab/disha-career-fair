@@ -9,7 +9,7 @@ const STEEL   = '#2B4B8C'
 const FOREST  = '#2D6A4F'
 const TEAL    = '#1B6CA8'
 
-const DESTINATIONS = ['UK','USA','Canada','Australia','Germany','France','Dubai / UAE','Singapore','Malta','Hungary','Mauritius','India']
+const DESTINATIONS = ['UK','USA','Canada','Australia','Germany','France','Dubai / UAE','Singapore','Malta','Hungary','Mauritius','Cyprus','India']
 const INTAKES  = ['Sep 27','Jan 28','Flexible']
 const BUDGETS  = ['< Rs.10 Lakh','Rs.10 - 20 Lakh','Rs.20 - 35 Lakh','Rs.35 - 50 Lakh','Rs.50 Lakh +']
 const FUNDINGS = ['Self-Funded','Education Loan','Scholarship','Partial Loan + Self']
