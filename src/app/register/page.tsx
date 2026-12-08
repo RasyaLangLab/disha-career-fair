@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 
 const NAVY    = '#1A1A2E'
@@ -13,6 +13,8 @@ const DESTINATIONS = ['UK','USA','Canada','Australia','Germany','France','Dubai 
 const INTAKES  = ['Sep 27','Jan 28','Flexible']
 const BUDGETS  = ['< Rs.10 Lakh','Rs.10 - 20 Lakh','Rs.20 - 35 Lakh','Rs.35 - 50 Lakh','Rs.50 Lakh +']
 const FUNDINGS = ['Self-Funded','Education Loan','Scholarship','Partial Loan + Self']
+
+const DRAFT_KEY = 'disha_reg_draft'
 
 type FormData = {
   full_name: string; dob: string; age: string; mobile: string; alt_mobile: string
@@ -103,11 +105,50 @@ export default function RegisterPage() {
   const [form, setForm] = useState<FormData>(empty)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [draftRestored, setDraftRestored] = useState(false)
+  const [offline, setOffline] = useState(false)
+  const saveTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  // Restore draft on first load
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY)
+      if (raw) {
+        const saved = JSON.parse(raw) as FormData
+        if (saved.full_name?.trim()) {
+          setForm(saved)
+          setDraftRestored(true)
+        }
+      }
+    } catch { /* ignore parse errors */ }
+  }, [])
+
+  // Auto-save draft on every change (debounced 500ms)
+  useEffect(() => {
+    if (saveTimeout.current) clearTimeout(saveTimeout.current)
+    saveTimeout.current = setTimeout(() => {
+      try { localStorage.setItem(DRAFT_KEY, JSON.stringify(form)) } catch { /* storage full */ }
+    }, 500)
+    return () => { if (saveTimeout.current) clearTimeout(saveTimeout.current) }
+  }, [form])
+
+  // Track online / offline
+  useEffect(() => {
+    const up   = () => setOffline(false)
+    const down = () => setOffline(true)
+    setOffline(!navigator.onLine)
+    window.addEventListener('online', up)
+    window.addEventListener('offline', down)
+    return () => { window.removeEventListener('online', up); window.removeEventListener('offline', down) }
+  }, [])
 
   const set = (k: keyof FormData) => (v: string) => setForm(f => ({...f,[k]:v}))
 
+  const clearDraft = () => { try { localStorage.removeItem(DRAFT_KEY) } catch { /* ok */ } }
+
   const submit = async () => {
     if (!form.full_name.trim()) { setError('Full name is required'); return }
+    if (offline) { setError('No internet connection. Please wait and try again — your form data is saved.'); return }
     setLoading(true); setError('')
     try {
       const res = await fetch('/api/register', {
@@ -117,17 +158,40 @@ export default function RegisterPage() {
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Registration failed')
+      clearDraft()
       router.push(`/print/${data.reg_id}`)
     } catch(e: unknown) {
-      setError(e instanceof Error ? e.message : 'Something went wrong')
+      const msg = e instanceof Error ? e.message : 'Something went wrong'
+      // Network / fetch errors
+      const isNetworkError = msg.toLowerCase().includes('fetch') || msg.toLowerCase().includes('network') || msg === 'Failed to fetch'
+      setError(
+        isNetworkError
+          ? '⚠️ Network error — your form data is saved locally. Check your connection and tap Submit again.'
+          : msg
+      )
       setLoading(false)
     }
   }
 
   return (
     <div className="min-h-screen" style={{background:'#F5F4F0'}}>
+      {/* Offline banner */}
+      {offline && (
+        <div className="fixed top-0 left-0 right-0 z-50 text-center text-xs font-semibold py-2 px-4" style={{background:'#8B1A2B',color:'#fff'}}>
+          ⚠️ No internet connection — form data is auto-saved. Submit when connection returns.
+        </div>
+      )}
+
+      {/* Draft restored banner */}
+      {draftRestored && (
+        <div className="fixed top-0 left-0 right-0 z-40 flex items-center justify-between px-4 py-2 text-xs font-semibold" style={{background:'#2D6A4F',color:'#fff',marginTop: offline ? 32 : 0}}>
+          <span>📋 Draft restored — your previously filled data has been loaded.</span>
+          <button onClick={() => { setForm(empty); clearDraft(); setDraftRestored(false) }} className="underline ml-4 opacity-80">Clear</button>
+        </div>
+      )}
+
       {/* Header */}
-      <div className="py-6 px-4 text-center" style={{background:NAVY}}>
+      <div className="py-6 px-4 text-center" style={{background:NAVY, marginTop: (offline || draftRestored) ? 36 : 0}}>
         <div className="text-xs font-bold tracking-widest mb-1" style={{color:GOLD}}>THE CAREER FAIR</div>
         <div className="text-3xl font-black text-white tracking-tight">DISHA</div>
         <div className="mt-1 text-xs text-white/70">Student Registration Form · Sapient Senior Secondary Public School, Pinjore</div>
@@ -215,13 +279,15 @@ export default function RegisterPage() {
           </div>
         </div>
 
-        {error && <p className="text-sm text-red-600 text-center">{error}</p>}
+        {error && <p className="text-sm text-red-600 text-center font-medium">{error}</p>}
 
         <button type="button" onClick={submit} disabled={loading}
           className="w-full py-4 rounded-2xl text-base font-bold text-white shadow-lg disabled:opacity-60 transition-all"
-          style={{background:FOREST}}>
-          {loading ? 'Submitting...' : 'Submit & Get Print Sheet'}
+          style={{background: offline ? '#888' : FOREST}}>
+          {loading ? 'Submitting...' : offline ? 'Waiting for connection...' : 'Submit & Get Print Sheet'}
         </button>
+
+        <p className="text-center text-xs text-gray-400">Form data is auto-saved to this device every 0.5 seconds</p>
 
       </div>
     </div>
