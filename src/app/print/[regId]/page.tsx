@@ -9,12 +9,8 @@ const GOLD    = '#B8975A'
 const CRIMSON = '#8B1A2B'
 const STEEL   = '#2B4B8C'
 const FOREST  = '#2D6A4F'
-const TEAL    = '#1B6CA8'
 
 const DESTINATIONS = ['UK','USA','Canada','Australia','Germany','France','Dubai / UAE','Singapore','Malta','Hungary','Mauritius','Cyprus','India']
-const INTAKES = ['Sep 27','Jan 28','Flexible']
-const BUDGETS = ['< Rs.10 Lakh','Rs.10 - 20 Lakh','Rs.20 - 35 Lakh','Rs.35 - 50 Lakh','Rs.50 Lakh +']
-const FUNDINGS = ['Self-Funded','Education Loan','Scholarship','Partial Loan + Self']
 
 const INDIAN_UNIS = [
   'Amity University Punjab','Bennett University','Chandigarh University',
@@ -56,48 +52,34 @@ const LOGO: Record<string,string> = {
   'Budapest Metropolitan Univ, Hungary': '/logos/budapest-metro.webp',
 }
 
-function SecHeader({ num, title, bg, ac }: { num: number; title: string; bg: string; ac: string }) {
-  return (
-    <div style={{background:bg,display:'flex',alignItems:'center',gap:8,padding:'5px 10px',marginBottom:4,marginTop:3}}>
-      <div style={{width:3,background:ac,alignSelf:'stretch'}} />
-      <span style={{background:ac,color:bg,fontSize:9,fontWeight:800,padding:'2px 8px',borderRadius:3}}>SECTION {num}</span>
-      <span style={{color:'#fff',fontSize:12,fontWeight:700,letterSpacing:1}}>{title}</span>
-    </div>
-  )
-}
-
 function FieldRow({ label, value }: { label: string; value?: string }) {
   return (
     <div style={{display:'flex',flexDirection:'column',gap:2,flex:1}}>
-      <span style={{fontSize:9,color:'#666',fontWeight:600}}>{label}</span>
-      <div style={{borderBottom:'1px solid #C8C0B0',minHeight:19,paddingBottom:3,fontSize:13,color:'#111'}}>{value || ''}</div>
+      <span style={{fontSize:8,color:'#888',fontWeight:600,textTransform:'uppercase',letterSpacing:0.3}}>{label}</span>
+      <div style={{borderBottom:'1px solid #C8C0B0',minHeight:22,paddingBottom:3,fontSize:13,color:'#111',fontWeight:500}}>{value || ''}</div>
     </div>
   )
 }
 
-function PillRow({ label, options, value, color }: { label:string; options:string[]; value?:string|string[]; color:string }) {
-  const selected = Array.isArray(value) ? value : (value ? [value] : [])
+function DestPill({ label, selected, color }: { label:string; selected:boolean; color:string }) {
   return (
-    <div style={{marginBottom:6}}>
-      <div style={{fontSize:9,fontWeight:700,color:'#333',marginBottom:4}}>{label}</div>
-      <div style={{display:'flex',flexWrap:'wrap',gap:4}}>
-        {options.map(o => {
-          const on = selected.includes(o)
-          return (
-            <span key={o} style={{
-              fontSize:9,padding:'3px 9px',borderRadius:10,border:`0.7px solid ${color}`,
-              background: on ? color : 'transparent',color: on ? '#fff' : color,
-              display:'flex',alignItems:'center',gap:4,
-            }}>
-              <span style={{display:'inline-block',width:9,height:9,border:`0.7px solid ${color}`,background:'#fff',borderRadius:1,color: on ? color : 'transparent',fontSize:7,lineHeight:'9px',textAlign:'center'}}>
-                {on ? 'v' : ''}
-              </span>
-              {o}
-            </span>
-          )
-        })}
-      </div>
-    </div>
+    <span style={{
+      fontSize:9, padding:'3px 10px', borderRadius:10,
+      border:`0.7px solid ${color}`,
+      background: selected ? color : 'transparent',
+      color: selected ? '#fff' : color,
+      display:'flex', alignItems:'center', gap:4,
+    }}>
+      <span style={{
+        display:'inline-block', width:9, height:9,
+        border:`0.7px solid ${color}`, background:'#fff',
+        borderRadius:1, color: selected ? color : 'transparent',
+        fontSize:7, lineHeight:'9px', textAlign:'center',
+      }}>
+        {selected ? 'v' : ''}
+      </span>
+      {label}
+    </span>
   )
 }
 
@@ -120,14 +102,17 @@ function UniRow({ name, tier, color, shaded }: { name:string; tier:string; color
 }
 
 type RegRow = {
-  full_name:string; dob?:string; age?:string; mobile?:string; alt_mobile?:string;
-  email?:string; city?:string; school_name?:string; current_class?:string; board?:string;
-  stream?:string; subjects?:string; last_result_pct?:string; expected_pct?:string;
-  english_test?:string; intake?:string; course_interest?:string; career_goal?:string;
-  destinations?:string[]; budget?:string; funding?:string;
-  parent_attending?:string; parent_name?:string; parent_mobile?:string;
-  parent_profession?:string; family_income?:string;
-  reg_id:string; created_at?:string;
+  full_name: string
+  dob?: string
+  mobile?: string
+  email?: string
+  parent_name?: string
+  alt_mobile?: string
+  school_name?: string
+  current_class?: string
+  destinations?: string[]
+  reg_id: string
+  created_at?: string
 }
 
 export default async function PrintPage({ params }: { params: Promise<{ regId: string }> }) {
@@ -136,6 +121,7 @@ export default async function PrintPage({ params }: { params: Promise<{ regId: s
   const { data, error } = await db.from('disha_registrations').select('*').eq('reg_id', regId).single()
   if (error || !data) notFound()
   const r = data as RegRow
+  const selected = Array.isArray(r.destinations) ? r.destinations : []
 
   return (
     <html>
@@ -158,14 +144,14 @@ export default async function PrintPage({ params }: { params: Promise<{ regId: s
     <body>
       <PrintButton />
 
-      {/* PAGE 1 — Registration form */}
+      {/* PAGE 1 — Registration */}
       <div className="page">
         <div style={{background:NAVY}}>
           <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'8px 8mm 8px 6mm'}}>
             <img src="/disha-logo.webp" alt="DISHA" style={{height:100,width:'auto',objectFit:'contain',flexShrink:0}} />
             <div style={{textAlign:'center',flex:1}}>
               <div style={{color:'rgba(255,255,255,0.9)',fontSize:13,fontWeight:800,letterSpacing:2}}>STUDENT REGISTRATION FORM</div>
-              <div style={{height:2,background:GOLD,width:40,margin:'3px auto 3px'}} />
+              <div style={{height:2,background:GOLD,width:40,margin:'3px auto'}} />
               <div style={{color:'rgba(255,255,255,0.55)',fontSize:7.5,marginTop:2}}>Sapient Senior Secondary Public School, Pinjore  |  Strictly Confidential</div>
             </div>
             <img src="/sapient-logo.webp" alt="Sapient School" style={{height:66,width:'auto',objectFit:'contain',flexShrink:0}} />
@@ -173,73 +159,53 @@ export default async function PrintPage({ params }: { params: Promise<{ regId: s
           <div style={{height:2,background:GOLD}} />
         </div>
 
-        <div style={{padding:'3mm 8mm 10mm 6mm',fontSize:9}}>
-          <div style={{display:'flex',justifyContent:'space-between',marginBottom:5,padding:'4px 10px',background:'#F5F4F0',borderRadius:4}}>
+        <div style={{padding:'4mm 8mm 10mm 6mm',fontSize:9}}>
+          <div style={{display:'flex',justifyContent:'space-between',marginBottom:6,padding:'4px 10px',background:'#F5F4F0',borderRadius:4}}>
             <span style={{fontSize:10,color:'#555',fontWeight:600}}>Registration ID: <strong style={{color:NAVY}}>{r.reg_id}</strong></span>
-            <span style={{fontSize:10,color:'#888'}}>{r.created_at ? new Date(r.created_at).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}) : ''}</span>
+            <span style={{fontSize:10,color:'#888'}}>
+              {r.created_at ? new Date(r.created_at).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}) : ''}
+            </span>
           </div>
 
-          <SecHeader num={1} title="STUDENT DETAILS" bg={NAVY} ac={GOLD} />
-          <div style={{display:'flex',gap:8,marginBottom:4}}><FieldRow label="Full Name" value={r.full_name} /></div>
-          <div style={{display:'flex',gap:8,marginBottom:4}}>
-            <FieldRow label="Date of Birth" value={r.dob} />
-            <FieldRow label="Age" value={r.age} />
-            <FieldRow label="Mobile" value={r.mobile} />
+          {/* Student Details */}
+          <div style={{background:NAVY,display:'flex',alignItems:'center',gap:8,padding:'5px 10px',marginBottom:5}}>
+            <div style={{width:3,background:GOLD,alignSelf:'stretch'}} />
+            <span style={{background:GOLD,color:NAVY,fontSize:9,fontWeight:800,padding:'2px 8px',borderRadius:3}}>STUDENT DETAILS</span>
           </div>
-          <div style={{display:'flex',gap:8,marginBottom:5}}>
+
+          <div style={{display:'flex',gap:10,marginBottom:6}}>
+            <FieldRow label="Full Name" value={r.full_name} />
+          </div>
+          <div style={{display:'flex',gap:10,marginBottom:6}}>
+            <FieldRow label="Date of Birth" value={r.dob} />
+            <FieldRow label="Class" value={r.current_class} />
+          </div>
+          <div style={{display:'flex',gap:10,marginBottom:6}}>
+            <FieldRow label="Phone Number" value={r.mobile} />
+            <FieldRow label="Alternative Phone" value={r.alt_mobile} />
+          </div>
+          <div style={{display:'flex',gap:10,marginBottom:6}}>
             <FieldRow label="Email Address" value={r.email} />
-            <FieldRow label="City / Town" value={r.city} />
+          </div>
+          <div style={{display:'flex',gap:10,marginBottom:6}}>
+            <FieldRow label="Father's Name" value={r.parent_name} />
             <FieldRow label="School Name" value={r.school_name} />
           </div>
 
-          <SecHeader num={2} title="ACADEMIC PROFILE" bg="#1C3356" ac="#4A90D9" />
-          <div style={{display:'flex',gap:8,marginBottom:4}}>
-            <FieldRow label="Current Class" value={r.current_class} />
-            <FieldRow label="Board" value={r.board} />
-            <FieldRow label="Stream" value={r.stream} />
-            <FieldRow label="Last Result %" value={r.last_result_pct} />
-            <FieldRow label="Expected %" value={r.expected_pct} />
+          {/* Preferred Countries */}
+          <div style={{background:NAVY,display:'flex',alignItems:'center',gap:8,padding:'5px 10px',marginBottom:5,marginTop:8}}>
+            <div style={{width:3,background:GOLD,alignSelf:'stretch'}} />
+            <span style={{background:GOLD,color:NAVY,fontSize:9,fontWeight:800,padding:'2px 8px',borderRadius:3}}>PREFERRED COUNTRIES</span>
           </div>
-          <PillRow label="Preferred Intake" options={INTAKES} value={r.intake} color={TEAL} />
-
-          <SecHeader num={3} title="STUDY INTEREST" bg="#1A3A28" ac="#5DBB8A" />
-          <div style={{display:'flex',gap:8,marginBottom:4}}><FieldRow label="Primary Course / Field of Interest" value={r.course_interest} /></div>
-          <div style={{display:'flex',gap:8,marginBottom:5}}><FieldRow label="Career Goal / Dream Job" value={r.career_goal} /></div>
-
-          <SecHeader num={4} title="DESTINATION, BUDGET & FUNDING" bg={NAVY} ac={GOLD} />
-          <PillRow label="Preferred Destination Country / Countries" options={DESTINATIONS} value={r.destinations} color={CRIMSON} />
-          <div style={{display:'flex',gap:14,marginTop:2}}>
-            <div style={{flex:1}}><PillRow label="Annual Budget (Tuition + Living)" options={BUDGETS} value={r.budget} color={STEEL} /></div>
-            <div style={{flex:1}}><PillRow label="Funding Plan" options={FUNDINGS} value={r.funding} color={FOREST} /></div>
+          <div style={{display:'flex',flexWrap:'wrap',gap:5,marginBottom:8}}>
+            {DESTINATIONS.map(d => <DestPill key={d} label={d} selected={selected.includes(d)} color={CRIMSON} />)}
           </div>
 
-          <SecHeader num={5} title="PARENT / GUARDIAN & CONSENT" bg="#1C3356" ac="#4A90D9" />
-          <div style={{display:'flex',gap:14,alignItems:'flex-end',marginBottom:5}}>
-            <div style={{flex:'0 0 auto'}}>
-              <div style={{fontSize:9,fontWeight:700,color:'#333',marginBottom:4}}>Parent / guardian attending today?</div>
-              <div style={{display:'flex',gap:5}}>
-                {['Yes','No'].map(o => {
-                  const on = r.parent_attending === o
-                  return (
-                    <span key={o} style={{fontSize:9,padding:'3px 10px',borderRadius:10,border:`0.7px solid ${NAVY}`,background:on?NAVY:'transparent',color:on?'#fff':NAVY,display:'flex',alignItems:'center',gap:4}}>
-                      <span style={{display:'inline-block',width:10,height:10,border:`0.7px solid ${NAVY}`,background:'#fff',borderRadius:1,color:on?NAVY:'transparent',fontSize:7,lineHeight:'10px',textAlign:'center'}}>{on?'v':''}</span>
-                      {o}
-                    </span>
-                  )
-                })}
-              </div>
-            </div>
-            <div style={{flex:1}}><FieldRow label="Parent / Guardian Full Name" value={r.parent_name} /></div>
-          </div>
-          <div style={{display:'flex',gap:14,marginBottom:5}}>
-            <div style={{flex:1}}><FieldRow label="Parent Profession" value={r.parent_profession} /></div>
-            <div style={{flex:1}}><FieldRow label="Family Annual Income" value={r.family_income} /></div>
-          </div>
-          <div style={{height:18}} />
-          <div style={{border:`0.6px solid ${GOLD}`,borderRadius:4,padding:'5px 10px',background:'#FFF8EE',fontSize:7.5,color:'#555',marginBottom:5}}>
+          {/* Consent & Signatures */}
+          <div style={{marginTop:20,border:`0.6px solid ${GOLD}`,borderRadius:4,padding:'6px 10px',background:'#FFF8EE',fontSize:7.5,color:'#555',marginBottom:8}}>
             I / We confirm the information above is accurate and consent to Sapient School and its authorised counseling partners contacting me / us for guidance and follow-up purposes.
           </div>
-          <div style={{display:'flex',gap:8}}>
+          <div style={{display:'flex',gap:10}}>
             <FieldRow label="Student Signature" value="" />
             <FieldRow label="Parent / Guardian Signature" value="" />
           </div>
@@ -251,7 +217,7 @@ export default async function PrintPage({ params }: { params: Promise<{ regId: s
         </div>
       </div>
 
-      {/* PAGE 2 — University Visit Planner only */}
+      {/* PAGE 2 — University Visit Planner */}
       <div className="page">
         <div style={{background:NAVY}}>
           <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'10px 8mm 10px 6mm'}}>
